@@ -1,3 +1,4 @@
+import { getImage } from "astro:assets";
 import { Innertube } from "youtubei.js";
 
 export async function youtubeAvatars(ids: string[]) {
@@ -13,7 +14,10 @@ export async function youtubeAvatars(ids: string[]) {
     return Promise.all(ids.map(async (id) => {
         try {
             const channel = await youtube?.getChannel(id);
-            return channel?.metadata.avatar?.[0]?.url;
+            const url = channel?.metadata.avatar?.[0]?.url;
+            if (!url) return undefined;
+            const image = await getImage({ src: url, width: 96, height: 96 });
+            return image.src;
         } catch (error) {
             console.warn(`Could not load the YouTube avatar for ${id}:`, error);
         }

@@ -1,5 +1,5 @@
 ---
-import { LinkCard } from "cmdesigns";
+import { Card } from "cmdesigns";
 
 export interface Props {
     href: string;
@@ -12,11 +12,11 @@ export interface Props {
 const { href, title, subtitle, image, rel } = Astro.props;
 ---
 
-<LinkCard class="card" {href} {rel}>
+<Card class="card" {href} {rel}>
     {image && <img src={image} alt="" width="48" height="48" loading="lazy" onerror="this.remove()" />}
     {title && <span><strong>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>}
     <slot />
-</LinkCard>
+</Card>
 
 <style>
     .card > :global(.content) {

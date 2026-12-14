@@ -1,6 +1,6 @@
 ---
 import { Octokit } from "@octokit/rest";
-import { LinkCard } from "cmdesigns";
+import { Card } from "cmdesigns";
 import Layout from "../layouts/Layout.astro";
 
 const octokit = new Octokit();
@@ -18,14 +18,14 @@ const repos = await octokit.paginate(octokit.rest.repos.listForOrg, {
         {
             repos.filter((repo) => !repo.archived).map((repo) => (
                 <li>
-                    <LinkCard
+                    <Card
                         class="repo-card"
                         href={repo.homepage?.trim() || repo.html_url}
                         highlightBackground="linear-gradient(45deg, rgb(var(--cmpurple)), rgb(var(--cmred)))"
                     >
                         <h3>{repo.name}</h3>
                         {repo.description && <p>{repo.description}</p>}
-                    </LinkCard>
+                    </Card>
                 </li>
             ))
         }

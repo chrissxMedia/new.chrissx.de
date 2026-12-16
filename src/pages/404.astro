@@ -1,9 +1,10 @@
 ---
+import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout title="404 - not pwned" noindex base={Astro.site?.href}>
-    <img src="https://i.imgflip.com/2mr3ni.jpg" alt="404 - not pwned" />
+    <Image src="https://i.imgflip.com/2mr3ni.jpg" alt="404 - not pwned" inferSize />
 </Layout>
 
 <style>
@@ -11,5 +12,6 @@ import Layout from "../layouts/Layout.astro";
         display: block;
         margin: 0 auto;
         max-width: 100%;
+        height: auto;
     }
 </style>

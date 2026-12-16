@@ -3,11 +3,10 @@
 // License: https://github.com/withastro/starlight/blob/703fab085b99303c0c01325c9bb869ea7e1418c4/LICENSE
 
 import type { AstroIntegration, HookParameters } from "astro";
-import { fileURLToPath } from "node:url";
 import * as pagefind from "pagefind";
 import { album, type track } from "./lib";
 import * as YAML from "js-yaml";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 async function loadTracks(): Promise<track[]> {
     const files = Object.keys(import.meta.glob("./data/albums/*.yaml")).map((f) => import.meta.resolve(f));
@@ -41,12 +40,16 @@ async function lyricsPagefind({ dir, logger: astroLogger }:
             language: "de",
             meta: { title: `${t.name} by ${t.artists.join(", ")}` },
         }).then(assertPagefindResponse)));
-        logger.info(`Found ${await index.getFiles().then(x => x.files.length)} tracks.`);
+        logger.info(`Found ${tracks.length} tracks.`);
 
-        const writeFilesResponse = await index.writeFiles({
-            outputPath: fileURLToPath(new URL("./lyrics/search/", dir)),
-        });
-        assertPagefindResponse(writeFilesResponse);
+        // Pagefind 1.5.2 can return from writeFiles before close() is safe.
+        const { files } = assertPagefindResponse(await index.getFiles());
+        const output = new URL("./lyrics/search/", dir);
+        await Promise.all(files.map(async ({ path, content }) => {
+            const file = new URL(path, output);
+            await mkdir(new URL(".", file), { recursive: true });
+            await writeFile(file, content);
+        }));
 
         const pagefindTime = performance.now() - now;
         const pfTimeStr = pagefindTime < 750 ? `${Math.round(pagefindTime)}ms` : `${(pagefindTime / 1000).toFixed(2)}s`;

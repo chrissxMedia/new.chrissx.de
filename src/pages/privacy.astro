@@ -1,0 +1,197 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+    title="Privacy Policy | chrissx Media"
+    description="Privacy policy (Datenschutzerklärung) for chrissx Media websites and services."
+>
+    <article class="privacy">
+        <h2>Privacy Policy</h2>
+        <p class="meta">
+            This policy applies to websites and services operated by Pixel
+            Häußler that link to it.
+        </p>
+
+        <nav class="toc" aria-label="Privacy policy sections">
+            <a href="#controller">Controller</a>
+            <a href="#websites">Websites &amp; Hosting</a>
+            <a href="#kinkcheck-top">KinkCheck.Top</a>
+            <a href="#rights">Your Rights</a>
+        </nav>
+
+        <section id="controller">
+            <h3>Controller and Contact</h3>
+            <p>
+                Pixel Häußler<br />
+                c/o SourceArt · VM-00004923<br />
+                Fritz-Thiele-Straße 3<br />
+                28279 Bremen-Obervieland<br />
+                Germany
+            </p>
+            <p>
+                Email: <a href="mailto:legal@chrissx.de">legal@chrissx.de</a>
+            </p>
+        </section>
+
+        <section id="websites">
+            <h3>General Website Processing</h3>
+
+            <h4>Hosting and delivery</h4>
+            <p>
+                Our sites are hosted by Hetzner Online GmbH in Germany. When you
+                visit a page, our server processes your IP address and technical
+                request data as needed to deliver the site and keep it secure
+                (Art. 6(1)(f) GDPR, legitimate interest in reliable delivery and
+                security).
+            </p>
+
+            <h4>Browser storage</h4>
+            <p>
+                We store your selected interface preferences locally in your
+                browser until you clear them or close the tab, strictly to
+                provide the requested display (§ 25(2) Nr. 2 TDDDG).
+            </p>
+        </section>
+
+        <section id="kinkcheck-top">
+            <h3>
+                KinkCheck.Top (<code>kinkcheck.top</code>)
+            </h3>
+            <p>
+                KinkCheck.Top lets you rate sexual and kink preferences, which
+                can reveal information concerning a person's sex life
+                (special-category personal data under Art. 9 GDPR). Server-side
+                saving is optional: you can complete checks and export
+                screenshots locally without uploading anything.
+            </p>
+            <p>
+                While you fill out a check, drafts stay in your browser until
+                you clear them. Your browser also stores private deletion codes
+                for checks you save until you clear them or delete the check
+                (§ 25(2) Nr. 2 TDDDG).
+            </p>
+
+            <h4>Saving by link</h4>
+            <p>
+                When server-side saving is publicly enabled on{" "}
+                <code>kinkcheck.top</code>:
+            </p>
+            <ul>
+                <li>
+                    <strong>Consent and stored data:</strong> Uploading requires
+                    explicit consent in the save dialog (Art. 6(1)(a) and
+                    Art. 9(2)(a) GDPR). We store your ratings, associated
+                    template, creation date and a unique identifier on our
+                    server at Hetzner in Germany.
+                </li>
+                <li>
+                    <strong>Link visibility and matching:</strong> Anyone with
+                    the check link can view the ratings without signing in and
+                    compare them against another check. Match results are
+                    computed on the fly and are not stored.
+                </li>
+                <li>
+                    <strong>Retention and deletion:</strong> Saved checks do not
+                    expire; they stay stored until deleted so your link keeps
+                    working. Saving generates a private deletion code (stored in
+                    your browser and excluded from shared links and screenshots)
+                    so you can withdraw consent and delete the check yourself at
+                    any time. Keep this code safe: Without your deletion code,
+                    we may be unable to verify ownership and fulfil your request
+                    (Art. 11(2) GDPR).
+                </li>
+            </ul>
+
+            <h4>Abuse prevention, backups, and embeds</h4>
+            <ul>
+                <li>
+                    <strong>Abuse prevention:</strong> We process IP addresses
+                    to prevent abuse and ensure service availability (Art.
+                    6(1)(f) GDPR). Security logs are retained for 48 hours.
+                </li>
+                <li>
+                    <strong>Backups:</strong> Pre-deployment backups are pruned
+                    automatically after 14 days, and daily server backups are
+                    additionally retained for 7 days. Deleted checks can remain
+                    in backups until those windows pass.
+                </li>
+                <li>
+                    <strong>SoundCloud embed:</strong> Loading the SoundCloud
+                    player sends your IP address and browser data to SoundCloud
+                    for playback and SoundCloud's own analytics/cookies, which
+                    may involve transfers outside the EEA. Your choice is stored
+                    locally in your browser, and unloading it withdraws consent
+                    for future loads.
+                </li>
+            </ul>
+        </section>
+
+        <section id="rights">
+            <h3>Your Rights and Supervisory Authority</h3>
+            <p>
+                You have the right to request access to, rectification or
+                erasure of, or restriction of processing of your personal data,
+                as well as data portability where applicable.
+            </p>
+            <p>
+                Under Art. 21 GDPR, you have the right to object at any time, on
+                grounds relating to your particular situation, to processing
+                based on our legitimate interests (Art. 6(1)(f) GDPR).
+            </p>
+            <p>
+                Where processing is based on consent, you can withdraw it at any
+                time with future effect. Withdrawal does not affect the
+                lawfulness of processing before withdrawal.
+            </p>
+            <p>
+                To exercise any of these rights, email{" "}
+                <a href="mailto:legal@chrissx.de">legal@chrissx.de</a>. You also
+                have the right to lodge a complaint with a data protection
+                supervisory authority, such as{" "}
+                <a href="https://www.datenschutz.bremen.de/">
+                    der Landesbeauftragte für Datenschutz und
+                    Informationsfreiheit der Freien Hansestadt Bremen
+                </a>
+                .
+            </p>
+        </section>
+    </article>
+</Layout>
+
+<style>
+    .privacy {
+        font-family: var(--sans-serif);
+        line-height: 1.55;
+        max-width: 68ch;
+        margin: 0 auto;
+    }
+    .meta {
+        color: #cccccc;
+    }
+    .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        margin: 1rem 0 2rem;
+    }
+    section {
+        margin-top: 2rem;
+        scroll-margin-top: 1rem;
+    }
+    h3 {
+        margin-bottom: 0.5rem;
+    }
+    h4 {
+        margin: 1.25rem 0 0.4rem;
+    }
+    ul {
+        padding-left: 1.4rem;
+    }
+    li {
+        margin-bottom: 0.45rem;
+    }
+    code {
+        font-family: var(--unifont);
+    }
+</style>

@@ -45,7 +45,10 @@ const { lang = "en", width = "normal", ...seo } = Astro.props;
         <main>
             <slot />
             <Footer start={2018}>
-                <a class="footer-link" href="/impressum">Impressum</a>
+                <div class="footer-links">
+                    <a href="/impressum">Impressum</a>
+                    <a href="/privacy/">Privacy</a>
+                </div>
             </Footer>
         </main>
     </div>
@@ -80,8 +83,11 @@ const { lang = "en", width = "normal", ...seo } = Astro.props;
     h1 a {
         text-decoration: none;
     }
-    .footer-link {
-        align-self: center;
+    .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1em;
         margin-bottom: 0.25em;
     }
 </style>

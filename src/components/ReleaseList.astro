@@ -1,0 +1,89 @@
+---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import TrackList from "./TrackList.astro";
+
+interface Props {
+    deferred?: boolean;
+}
+const { deferred = false } = Astro.props;
+const albums = deferred ? [] : await getCollection("albums");
+albums.sort((a, b) => b.data.release.localeCompare(a.data.release));
+---
+
+<div id="release-list" hidden={deferred}>
+    {albums.map(({ id, data: album }) => (
+        <article>
+            <h3>
+                <a href={`/lyrics/${id}`} {id}>
+                    {album.cover && <Image src={album.cover} width={160} height={160} alt="" />}
+                    <span>
+                        {album.name}
+                        <small>{album.artists.join(", ")} &nbsp;·&nbsp; {album.release.slice(0, 4)}</small>
+                    </span>
+                </a>
+            </h3>
+            <TrackList {album} compact />
+        </article>
+    ))}
+</div>
+
+<style>
+    div {
+        font: 1rem/1.35 var(--sans-serif);
+    }
+    article, a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    article {
+        gap: 3%;
+        padding: 21px 0;
+        border-top: 1px solid #333;
+    }
+    a {
+        text-decoration: none;
+        color: white;
+        overflow-wrap: anywhere;
+    }
+    a:hover, a:focus-visible {
+        color: var(--accent);
+    }
+    h3 {
+        width: 38%;
+        align-self: flex-start;
+        margin: 0;
+        font-size: 1.25rem;
+        letter-spacing: -0.035em;
+        line-height: 1.2;
+    }
+    h3 a {
+        align-items: flex-start;
+    }
+    img {
+        width: 80px;
+        height: auto;
+        border-radius: 7px;
+        flex: none;
+    }
+    small {
+        display: block;
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 1rem;
+        font-weight: 400;
+        letter-spacing: normal;
+    }
+    @media (max-width: 850px) {
+        h3 { width: 44%; }
+    }
+    @media (max-width: 630px) {
+        div, small { font-size: 0.8125rem; }
+        article { display: block; padding: 15px 0; }
+        img { width: 52px; }
+        h3 { width: auto; font-size: 1rem; }
+        h3 a { align-items: center; }
+    }
+    [hidden] { display: none; }
+</style>

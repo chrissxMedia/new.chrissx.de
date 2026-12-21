@@ -1,83 +1,163 @@
 ---
+import { Tabs } from "cmdesigns";
 import type { track } from "../lib";
-export type Props = track;
-const { name, isrc, length, lyrics, artists } = Astro.props;
+
+interface Props {
+    track: track;
+    tracks: track[];
+}
+const { track, tracks } = Astro.props;
+const index = tracks.indexOf(track);
+const previous = tracks[index - 1];
+const next = tracks[index + 1];
 ---
 
-<div class="track">
-    <a href={`/lyrics/${isrc.raw}`} id={isrc.raw}>
-        {name} by {artists.join(", ")}
-    </a>
-    <span>
-        {lyrics && <button class="track-clipboard">Copy Lyrics</button>} Length: {
-            length
-        }{isrc.pretty && `, ISRC: ${isrc.pretty}`}
-    </span>
-    {lyrics && <p class="lyrics">{lyrics}</p>}
-</div>
+{track.lyrics && (
+    <>
+        <header>
+            <Tabs
+                id="lyrics-style"
+                label="Lyrics style"
+                options={[
+                    ["genius", "Genius"],
+                    ["musixmatch", "Musixmatch"],
+                    ["plain", "Plain"],
+                ]}
+            />
+            <button type="button" class="track-clipboard">
+                <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+                    <path d="M3 11H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1" />
+                </svg>
+                <span aria-live="polite">Copy lyrics</span>
+            </button>
+        </header>
+        <p class="lyrics">{track.lyrics.trim()}</p>
+    </>
+)}
+{(previous || next) && (
+    <nav aria-label="Album tracks">
+        {previous && <a rel="prev" href={`/lyrics/${previous.isrc.raw}`}>‹ {previous.name}</a>}
+        {next && <a rel="next" href={`/lyrics/${next.isrc.raw}`}>{next.name} ›</a>}
+    </nav>
+)}
 
 <script>
     import { g2mm, type LyricStyle } from "g2mm";
 
-    const ps = [...document.querySelectorAll<HTMLElement>("p.lyrics")].map(
-        (el) => ({ el, raw: el.textContent }),
-    );
-    const update = (s: LyricStyle) =>
-        ps.forEach(({ el, raw }) => (el.textContent = g2mm(raw, s)));
-    document.addEventListener("lyrics-style-change", (e) => {
-        update((e as CustomEvent<LyricStyle>).detail);
-    });
-    const saved = localStorage.getItem("lyrics-style") ?? "genius";
-    update(saved as LyricStyle);
+    const lyrics = document.querySelector<HTMLElement>(".lyrics");
+    if (lyrics) {
+        const raw = lyrics.textContent;
+        const styles = document.querySelectorAll<HTMLInputElement>("#lyrics-style input");
+        const saved = localStorage.getItem("lyrics-style");
 
-    document
-        .querySelectorAll<HTMLElement>("button.track-clipboard")
-        .forEach((btn) => {
-            const p = btn.closest(".track")?.querySelector("p.lyrics");
-            if (!p) return;
-            btn.addEventListener("click", () => {
-                navigator.clipboard
-                    .writeText(p.textContent)
-                    .then(() => (btn.innerHTML = "Copied Lyrics"));
+        const render = (style: string) => {
+            const text = g2mm(raw, style as LyricStyle);
+            const parts = text.split(/^(\[.*\]|#[A-Z]+)$/gm);
+            lyrics.replaceChildren(...parts.map((part, i) => {
+                if (i % 2 === 0) return part;
+                const heading = document.createElement("b");
+                heading.textContent = part;
+                return heading;
+            }));
+        };
+
+        for (const input of styles) {
+            if (input.value === saved) input.click();
+            input.addEventListener("change", () => {
+                render(input.value);
+                localStorage.setItem("lyrics-style", input.value);
             });
+        }
+        render(document.querySelector<HTMLInputElement>("#lyrics-style :checked")!.value);
+
+        const copy = document.querySelector<HTMLButtonElement>(".track-clipboard")!;
+        const label = copy.querySelector("span")!;
+        let resetLabel: number;
+        copy.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(lyrics.textContent);
+                label.textContent = "Copied";
+            } catch {
+                const range = document.createRange();
+                range.selectNodeContents(lyrics);
+                const selection = window.getSelection()!;
+                selection.removeAllRanges();
+                selection.addRange(range);
+                label.textContent = "Text selected";
+                if (document.execCommand("copy")) {
+                    selection.removeAllRanges();
+                    label.textContent = "Copied";
+                }
+            }
+            clearTimeout(resetLabel);
+            resetLabel = window.setTimeout(() => label.textContent = "Copy lyrics", 1800);
         });
+    }
 </script>
 
 <style>
-    .track {
-        background-color: #101010;
-        border-radius: 20px;
-        padding: 10px;
-        margin: 5px;
+    header, nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
     }
-
-    a,
-    span {
-        font-size: 1.25em;
+    header {
+        flex-wrap: wrap;
+        margin: 12px 0 20px;
+        font-size: 0.91em;
     }
-
-    a {
-        font-weight: 700;
-        text-decoration: none;
+    #lyrics-style {
+        flex: 1 1 13rem;
+        max-width: 16rem;
+    }
+    button {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font: inherit;
+        cursor: pointer;
         color: white;
+        background: none;
+        border: 1px solid #666;
+        border-radius: 7px;
+        padding: 8px 12px;
     }
-
-    span {
-        float: right;
-        font-weight: 500;
+    button:hover {
+        color: var(--accent);
+        border-color: currentColor;
     }
-
-    .track-clipboard {
-        border-radius: 20px;
-        background-color: #101010;
-        color: white;
-        border-color: white;
-        margin-right: 10px;
-        font-size: 16px;
-        font-weight: 400;
-    }
-
     .lyrics {
         white-space: pre-wrap;
+        margin: 0;
+        padding-top: 6px;
+        font-size: 1.125rem;
+        line-height: 1.65;
+        letter-spacing: -0.012em;
+    }
+    .lyrics :global(b) {
+        color: var(--accent);
+        font-size: 0.91em;
+        font-weight: 600;
+    }
+    nav {
+        margin-top: 28px;
+        padding-top: 16px;
+        border-top: 1px solid #333;
+    }
+    a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    a[rel="next"] {
+        margin-left: auto;
+        text-align: right;
+    }
+    @media (max-width: 580px) {
+        .lyrics { font-size: 0.9375rem; }
+        header { font-size: 0.75rem; }
+        button { padding: 8px 7px; }
     }
 </style>

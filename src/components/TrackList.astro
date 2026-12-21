@@ -1,0 +1,111 @@
+---
+import type { album } from "../lib";
+
+interface Props {
+    album: album;
+    compact?: boolean;
+}
+const { album, compact = false } = Astro.props;
+const { tracks, name, artists } = album;
+const albumArtists = artists.join(", ");
+---
+
+<div class:list={["tracks", { compact }]}>
+    {tracks.map((track, i) => {
+        const by = track.artists.join(", ");
+        const single = compact && tracks.length === 1 && track.name.normalize("NFKC") === name.normalize("NFKC");
+        const label = track.lyrics ? "View lyrics" : "Track info";
+        const matchId = single ? `match-${track.isrc.raw}` : undefined;
+        return (
+            <a
+                href={`/lyrics/${track.isrc.raw}`}
+                id={track.isrc.raw}
+                class:list={{ single }}
+                aria-label={single ? `${label} for ${track.name}` : undefined}
+                aria-describedby={matchId}
+            >
+                {!single && <span class="number">{String(i + 1).padStart(2, "0")}</span>}
+                <span>
+                    {single ? label : track.name}
+                    {!compact && by !== albumArtists && <small>{by}</small>}
+                    {compact && <span class="excerpt" id={matchId}></span>}
+                </span>
+                <span class="duration">{track.length}</span>
+            </a>
+        );
+    })}
+</div>
+
+<style>
+    .compact {
+        flex: 1;
+        columns: 2;
+        column-gap: 2vw;
+    }
+    .compact:not(:has(> a:not([hidden]) ~ a:not([hidden]))), .compact:has(mark) {
+        columns: 1;
+    }
+    a {
+        display: flex;
+        align-items: center;
+        color: white;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+        break-inside: avoid;
+        min-height: 35px;
+        gap: 10px;
+        padding: 7px 0;
+        box-sizing: border-box;
+    }
+    a:has(mark) {
+        align-items: baseline;
+    }
+    .excerpt:not(:empty) {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.95em;
+        color: var(--muted);
+    }
+    .excerpt :global(mark) {
+        background: var(--accent);
+        color: white;
+    }
+    .number, .duration {
+        font: 0.9em monospace;
+        white-space: nowrap;
+    }
+    .duration {
+        color: var(--muted);
+        margin-left: auto;
+    }
+    a:hover, a:focus-visible, .single, .number {
+        color: var(--accent);
+    }
+    .tracks:not(.compact) a {
+        border-top: 1px solid #333;
+        padding: 13px 0;
+        gap: 18px;
+        font-size: 1.06em;
+        font-weight: 600;
+    }
+    .tracks:not(.compact) a:hover { background: rgb(var(--cmblack)); }
+    small, .excerpt {
+        font-weight: 400;
+    }
+    small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.84em;
+        margin-top: 3px;
+    }
+    @media (max-width: 850px) {
+        .compact { columns: 1; }
+    }
+    @media (max-width: 630px) {
+        .compact { margin-top: 8px; font-size: 0.875rem; }
+        .compact a { min-height: 34px; }
+        .compact .single { margin-left: 64px; min-height: 0; padding: 0; }
+        .tracks:not(.compact) a { font-size: 1em; gap: 12px; }
+    }
+    [hidden] { display: none; }
+</style>

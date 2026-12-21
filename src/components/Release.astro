@@ -1,0 +1,120 @@
+---
+import { Image } from "astro:assets";
+import type { album, track } from "../lib";
+import ReleaseList from "./ReleaseList.astro";
+import Search from "./Search.astro";
+import TrackList from "./TrackList.astro";
+
+interface Props {
+    upc: string;
+    album: album;
+    track?: track;
+}
+const { upc, album, track } = Astro.props;
+const { name, artists } = track ?? album;
+const { release, cover } = album;
+const id = track?.isrc.raw ?? upc;
+const code = track ? track.isrc.pretty && `ISRC ${track.isrc.pretty}` : `UPC ${upc}`;
+const date = new Date(release).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+---
+
+<section aria-labelledby={id} class:list={{ reader: track }}>
+    <header>
+        <nav aria-label="Breadcrumb">
+            <a href="/lyrics/">Lyrics</a>
+            <span aria-hidden="true">/</span>
+            {track ? <a href={`/lyrics/${upc}`}>{album.name}</a> : <span aria-current="page">{name}</span>}
+        </nav>
+        <Search />
+    </header>
+    <p role="status" hidden></p>
+    <div id="release-detail">
+        <div class="release">
+            {cover && <Image src={cover} width={280} height={280} alt="" />}
+            <div>
+                <h2 {id}>{name}</h2>
+                <p>{artists.join(", ")}</p>
+                <div class="details">
+                    {track ? track.length : <time datetime={release}>{date}</time>}
+                    {code && <span>{code}</span>}
+                </div>
+            </div>
+        </div>
+        <slot />
+        {!track && (
+            <article>
+                <TrackList {album} />
+            </article>
+        )}
+    </div>
+    <ReleaseList deferred />
+</section>
+
+<style>
+    section {
+        font: 1rem/1.45 var(--sans-serif);
+        overflow-wrap: anywhere;
+    }
+    header, nav, .release, .details {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    header {
+        justify-content: space-between;
+        margin: 9px 0 23px;
+    }
+    nav {
+        color: var(--muted);
+        gap: 9px;
+        font-size: 0.95em;
+    }
+    nav a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+    nav a:hover {
+        text-decoration: underline;
+    }
+    .release {
+        gap: clamp(14px, 3vw, 36px);
+        margin-bottom: 22px;
+    }
+    img {
+        width: clamp(76px, 15vw, 140px);
+        height: auto;
+        flex: none;
+        border-radius: 8px;
+    }
+    h2 {
+        font-size: 3.5rem;
+        line-height: 1.06;
+        letter-spacing: -0.061em;
+        font-weight: 800;
+        margin: 0;
+    }
+    .release p {
+        font-size: 1.12em;
+        margin: 7px 0 8px;
+    }
+    .details {
+        gap: 4px 14px;
+        flex-wrap: wrap;
+        color: var(--muted);
+        font: 0.875rem/1.45 monospace;
+    }
+    .reader .release { margin-bottom: 14px; }
+    .reader img { width: clamp(66px, 12vw, 103px); }
+    @media (max-width: 630px) {
+        header { flex-wrap: wrap; }
+    }
+    @media (max-width: 580px) {
+        section { font-size: 0.875rem; }
+        h2 { font-size: 2rem; }
+        header { margin: 0 0 19px; }
+        nav, .details { font-size: 0.75rem; gap: 4px 7px; }
+        .release p { font-size: 1em; margin: 5px 0; }
+    }
+</style>

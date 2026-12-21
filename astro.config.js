@@ -10,6 +10,11 @@ export default defineConfig({
     site: 'https://chrissx.de',
     redirects: { '/experiments/repos': '/repos' },
     image: {
+        remotePatterns: [{
+            protocol: 'https',
+            hostname: 'storage.googleapis.com',
+            pathname: '/routenote-release-cloudfiles/**',
+        }],
         domains: ['yt3.googleusercontent.com', 'yt3.ggpht.com', 'i.imgflip.com'],
     },
     integrations: [pagefind, buildCommit('github:chrissxMedia/new.chrissx.de')],

@@ -1,7 +1,5 @@
 ---
 import Layout from "./Layout.astro";
-import Search from "../components/Search.astro";
-import FormatTabs from "../components/FormatTabs.astro";
 import type { ComponentProps } from "astro/types";
 
 interface Props extends Omit<ComponentProps<typeof Layout>, "title" | "width"> {
@@ -21,30 +19,25 @@ title = title ? `${title} | ${x}` : x;
 
 <Layout {title} {width} {description} {...seo}>
     <slot name="head" slot="head" />
+    <slot />
     <p>
         All content displayed on this web page is the intellectual property of
         chrissx Media. All rights reserved. Do not distribute without written
         permission.
     </p>
-    <div>
-        <FormatTabs />
-        <Search class="search" />
-    </div>
-    <slot />
 </Layout>
 
 <style>
     :global(main) {
+        --muted: #aaa;
         font-family: var(--sans-serif);
     }
-    div {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        margin-bottom: 16px;
-    }
-    div > .search {
-        flex: 0 0 auto;
-        margin-left: auto;
+    p {
+        max-width: 70rem;
+        margin: 18px auto;
+        text-align: center;
+        font-size: 0.75rem;
+        line-height: 1.5;
+        color: var(--muted);
     }
 </style>

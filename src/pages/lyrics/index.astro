@@ -1,18 +1,42 @@
 ---
+import Search from "../../components/Search.astro";
+import ReleaseList from "../../components/ReleaseList.astro";
 import LyricsLayout from "../../layouts/LyricsLayout.astro";
-import Album from "../../components/Album.astro";
-import { getCollection } from "astro:content";
-
-const albums = await getCollection("albums");
-albums.sort((a, b) => b.data.release.localeCompare(a.data.release));
 ---
 
 <LyricsLayout width="full">
-    {albums.map((a) => <Album upc={a.id} {...a.data} />)}
+    <section aria-labelledby="lyrics">
+        <header>
+            <h2 id="lyrics">Releases</h2>
+            <Search />
+        </header>
+        <p role="status" hidden></p>
+        <ReleaseList />
+    </section>
 </LyricsLayout>
 
 <style>
-    :global(body) {
-        padding: 0 8px;
+    section {
+        max-width: 70rem;
+        margin: auto;
+        font: 1rem/1.35 var(--sans-serif);
+    }
+    header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 21px 0 27px;
+    }
+    h2 {
+        margin: 0;
+        font-size: 4rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.075em;
+    }
+    @media (max-width: 630px) {
+        header { flex-wrap: wrap; padding: 14px 0 18px; }
+        h2 { font-size: 2rem; }
     }
 </style>

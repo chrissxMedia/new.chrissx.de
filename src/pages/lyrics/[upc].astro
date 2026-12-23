@@ -1,6 +1,6 @@
 ---
 import LyricsLayout from "../../layouts/LyricsLayout.astro";
-import Album from "../../components/Album.astro";
+import Release from "../../components/Release.astro";
 import { getCollection, getEntry } from "astro:content";
 
 export async function getStaticPaths() {
@@ -21,5 +21,5 @@ if (!album) {
     description={`Tracks from ${album.data.name} by ${album.data.artists.join(", ")}. Released ${album.data.release}.`}
     image={album.data.cover}
 >
-    <Album {upc} {...album.data} />
+    <Release {upc} album={album.data} />
 </LyricsLayout>

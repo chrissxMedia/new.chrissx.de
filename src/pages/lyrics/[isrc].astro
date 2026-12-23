@@ -1,5 +1,6 @@
 ---
 import LyricsLayout from "../../layouts/LyricsLayout.astro";
+import Release from "../../components/Release.astro";
 import Track from "../../components/Track.astro";
 import { getCollection } from "astro:content";
 
@@ -13,7 +14,7 @@ const albums = await getCollection("albums");
 const album = albums.find((a) => a.data.tracks.some((t) => t.isrc.raw === isrc));
 const track = album?.data.tracks.find((t) => t.isrc.raw === isrc);
 
-if (!track) {
+if (!album || !track) {
     return new Response("Track not found", { status: 404 });
 }
 ---
@@ -21,7 +22,9 @@ if (!track) {
 <LyricsLayout
     title={track.name}
     description={`${track.lyrics ? "Lyrics and track information" : "Track information"} for ${track.name} by ${track.artists.join(", ")}.`}
-    image={album?.data.cover}
+    image={album.data.cover}
 >
-    <Track {...track} />
+    <Release upc={album.id} album={album.data} {track}>
+        <Track {track} tracks={album.data.tracks} />
+    </Release>
 </LyricsLayout>

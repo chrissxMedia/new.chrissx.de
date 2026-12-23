@@ -1,0 +1,124 @@
+---
+import { Image } from "astro:assets";
+import type { album, track } from "../lib";
+import ReleaseList from "./ReleaseList.astro";
+import Search from "./Search.astro";
+import TrackList from "./TrackList.astro";
+
+interface Props {
+    upc: string;
+    album: album;
+    track?: track;
+}
+const { upc, album, track } = Astro.props;
+const { name, artists } = track ?? album;
+const { release, cover } = album;
+const id = track?.isrc.raw ?? upc;
+const code = track ? track.isrc.pretty && `ISRC ${track.isrc.pretty}` : `UPC ${upc}`;
+const date = new Date(release).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+---
+
+<section aria-labelledby={id}>
+    <header>
+        <Search />
+        <div class="release">
+            {cover && <Image src={cover} width={280} height={280} alt="" />}
+            <div>
+                <h2 {id}>{name}</h2>
+                <p>
+                    {artists.join(", ")}
+                    {track && (
+                        <>
+                            <span aria-hidden="true"> · </span>
+                            <a href={`/lyrics/${upc}`} aria-label={`Album: ${album.name}`}>{album.name}</a>
+                        </>
+                    )}
+                </p>
+                <div class="details">
+                    {track ? track.length : <time datetime={release}>{date}</time>}
+                    {code && <span>{code}</span>}
+                </div>
+            </div>
+        </div>
+    </header>
+    <p role="status" hidden></p>
+    <div id="release-detail">
+        <slot />
+        {!track && (
+            <article>
+                <TrackList {album} />
+            </article>
+        )}
+    </div>
+    <ReleaseList deferred />
+</section>
+
+<style>
+    section {
+        font: 1rem/1.45 var(--sans-serif);
+        overflow-wrap: anywhere;
+    }
+    header, .release, .details {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    header {
+        flex-direction: row-reverse;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        margin: 9px 0 23px;
+    }
+    a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+    p span {
+        color: var(--muted);
+    }
+    a:hover, a:focus-visible {
+        text-decoration: underline;
+    }
+    .release {
+        gap: clamp(14px, 3vw, 36px);
+    }
+    section:has(#release-detail[hidden]) .release {
+        display: none;
+    }
+    img {
+        width: clamp(76px, 15vw, 140px);
+        height: auto;
+        flex: none;
+        border-radius: 8px;
+    }
+    h2 {
+        font-size: 3.5rem;
+        line-height: 1.06;
+        letter-spacing: -0.061em;
+        font-weight: 800;
+        margin: 0;
+    }
+    .release p {
+        font-size: 1.12em;
+        margin: 7px 0 8px;
+    }
+    .details {
+        gap: 4px 14px;
+        flex-wrap: wrap;
+        color: var(--muted);
+        font: 0.875rem/1.45 monospace;
+    }
+    @media (max-width: 850px) {
+        header { flex-direction: column; }
+    }
+    @media (max-width: 580px) {
+        section { font-size: 0.875rem; }
+        h2 { font-size: 2rem; }
+        header { margin: 0 0 19px; }
+        .details { font-size: 0.75rem; gap: 4px 7px; }
+        .release p { font-size: 1em; margin: 5px 0; }
+    }
+</style>

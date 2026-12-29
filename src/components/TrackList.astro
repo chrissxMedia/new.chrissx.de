@@ -6,29 +6,20 @@ interface Props {
     compact?: boolean;
 }
 const { album, compact = false } = Astro.props;
-const { tracks, name, artists } = album;
+const { tracks, artists } = album;
 const albumArtists = artists.join(", ");
 ---
 
 <div class:list={["tracks", { compact }]}>
     {tracks.map((track, i) => {
         const by = track.artists.join(", ");
-        const single = compact && tracks.length === 1 && track.name.normalize("NFKC") === name.normalize("NFKC");
-        const label = track.lyrics ? "View lyrics" : "Track info";
-        const matchId = single ? `match-${track.isrc.raw}` : undefined;
         return (
-            <a
-                href={`/lyrics/${track.isrc.raw}`}
-                id={track.isrc.raw}
-                class:list={{ single }}
-                aria-label={single ? `${label} for ${track.name}` : undefined}
-                aria-describedby={matchId}
-            >
-                {!single && <span class="number">{String(i + 1).padStart(2, "0")}</span>}
+            <a href={`/lyrics/${track.isrc.raw}`} id={track.isrc.raw}>
+                <span class="number">{String(i + 1).padStart(2, "0")}</span>
                 <span>
-                    {single ? label : track.name}
+                    {track.name}
                     {!compact && by !== albumArtists && <small>{by}</small>}
-                    {compact && <span class="excerpt" id={matchId}></span>}
+                    {compact && <span class="excerpt"></span>}
                 </span>
                 <span class="duration">{track.length}</span>
             </a>
@@ -78,7 +69,7 @@ const albumArtists = artists.join(", ");
         color: var(--muted);
         margin-left: auto;
     }
-    a:hover, a:focus-visible, .single, .number {
+    a:hover, a:focus-visible, .number {
         color: var(--accent);
     }
     .tracks:not(.compact) a {
@@ -104,7 +95,6 @@ const albumArtists = artists.join(", ");
     @media (max-width: 630px) {
         .compact { margin-top: 8px; font-size: 0.875rem; }
         .compact a { min-height: 34px; }
-        .compact .single { margin-left: 64px; min-height: 0; padding: 0; }
         .tracks:not(.compact) a { font-size: 1em; gap: 12px; }
     }
     [hidden] { display: none; }

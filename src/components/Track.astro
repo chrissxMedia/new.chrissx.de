@@ -1,5 +1,5 @@
 ---
-import { Tabs } from "cmdesigns";
+import { Button, Tabs } from "cmdesigns";
 import type { track } from "../lib";
 
 interface Props {
@@ -24,13 +24,13 @@ const next = tracks[index + 1];
                     ["plain", "Plain"],
                 ]}
             />
-            <button type="button" class="track-clipboard">
+            <Button type="button" class="track-clipboard">
                 <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true">
                     <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
                     <path d="M3 11H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1" />
                 </svg>
                 <span aria-live="polite">Copy lyrics</span>
-            </button>
+            </Button>
         </header>
         <p class="lyrics">{track.lyrics.trim()}</p>
     </>
@@ -48,28 +48,17 @@ const next = tracks[index + 1];
     const lyrics = document.querySelector<HTMLElement>(".lyrics");
     if (lyrics) {
         const raw = lyrics.textContent;
-        const styles = document.querySelectorAll<HTMLInputElement>("#lyrics-style input");
+        const tabs = document.getElementById("lyrics-style")!;
         const saved = localStorage.getItem("lyrics-style");
+        if (saved) tabs.querySelector<HTMLInputElement>(`input[value="${CSS.escape(saved)}"]`)?.click();
 
-        const render = (style: string) => {
-            const text = g2mm(raw, style as LyricStyle);
-            const parts = text.split(/^(\[.*\]|#[A-Z]+)$/gm);
-            lyrics.replaceChildren(...parts.map((part, i) => {
-                if (i % 2 === 0) return part;
-                const heading = document.createElement("b");
-                heading.textContent = part;
-                return heading;
-            }));
+        const render = () => {
+            const style = tabs.querySelector<HTMLInputElement>(":checked")!.value;
+            lyrics.textContent = g2mm(raw, style as LyricStyle);
+            return style;
         };
-
-        for (const input of styles) {
-            if (input.value === saved) input.click();
-            input.addEventListener("change", () => {
-                render(input.value);
-                localStorage.setItem("lyrics-style", input.value);
-            });
-        }
-        render(document.querySelector<HTMLInputElement>("#lyrics-style :checked")!.value);
+        render();
+        tabs.addEventListener("change", () => localStorage.setItem("lyrics-style", render()));
 
         const copy = document.querySelector<HTMLButtonElement>(".track-clipboard")!;
         const label = copy.querySelector("span")!;
@@ -79,16 +68,7 @@ const next = tracks[index + 1];
                 await navigator.clipboard.writeText(lyrics.textContent);
                 label.textContent = "Copied";
             } catch {
-                const range = document.createRange();
-                range.selectNodeContents(lyrics);
-                const selection = window.getSelection()!;
-                selection.removeAllRanges();
-                selection.addRange(range);
-                label.textContent = "Text selected";
-                if (document.execCommand("copy")) {
-                    selection.removeAllRanges();
-                    label.textContent = "Copied";
-                }
+                label.textContent = "Copy failed";
             }
             clearTimeout(resetLabel);
             resetLabel = window.setTimeout(() => label.textContent = "Copy lyrics", 1800);
@@ -112,22 +92,6 @@ const next = tracks[index + 1];
         flex: 1 1 13rem;
         max-width: 16rem;
     }
-    button {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        font: inherit;
-        cursor: pointer;
-        color: white;
-        background: none;
-        border: 1px solid #666;
-        border-radius: 7px;
-        padding: 8px 12px;
-    }
-    button:hover {
-        color: var(--accent);
-        border-color: currentColor;
-    }
     .lyrics {
         white-space: pre-wrap;
         margin: 0;
@@ -135,11 +99,6 @@ const next = tracks[index + 1];
         font-size: 1.125rem;
         line-height: 1.65;
         letter-spacing: -0.012em;
-    }
-    .lyrics :global(b) {
-        color: var(--accent);
-        font-size: 0.91em;
-        font-weight: 600;
     }
     nav {
         margin-top: 28px;
@@ -155,9 +114,8 @@ const next = tracks[index + 1];
         margin-left: auto;
         text-align: right;
     }
-    @media (max-width: 580px) {
+    @media (max-width: 630px) {
         .lyrics { font-size: 0.9375rem; }
         header { font-size: 0.75rem; }
-        button { padding: 8px 7px; }
     }
 </style>

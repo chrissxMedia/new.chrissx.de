@@ -1,42 +1,167 @@
 ---
-const base = "/lyrics/";
-const bundle = `${base}search/`;
+const placeholder = "Search songs or lyrics";
 ---
 
-{
-    import.meta.env.DEV ? (
-        <p {...Astro.props}>Search is not available in dev mode.</p>
-    ) : (
-        <link href={`${bundle}pagefind-component-ui.css`} rel="stylesheet" />
-        <script src={`${bundle}pagefind-component-ui.js`} is:inline type="module" />
-        <pagefind-config preload base-url={base} bundle-path={bundle} />
-        <pagefind-searchbox shortcut="/" {...Astro.props} />
-    )
-}
+<label>
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M12.5 12.5l6 6" />
+    </svg>
+    <input id="track-filter" type="search" placeholder={placeholder} aria-label={placeholder} aria-keyshortcuts="/" />
+    <kbd>/</kbd>
+</label>
 
-<style is:global>
-    pagefind-searchbox {
-        --pf-text: #ffffff;
-        --pf-text-secondary: #c0c0c0;
-        --pf-text-muted: #a0a0a0;
-        --pf-background: #000000;
-        --pf-border: #808080;
-        --pf-border-focus: #ffffff;
-        --pf-skeleton: #2a2a2a;
-        --pf-skeleton-shine: #333;
-        --pf-hover: #252525;
-        --pf-mark: #e5e5e5;
-        --pf-scroll-shadow: rgba(255, 255, 255, 0.1);
+<script>
+    // The old standalone site linked to #UPC and #ISRC.
+    function followLegacyLink() {
+        if (!location.hash) return;
+        const link = document.querySelector("article a:target")
+            ?? document.getElementById(location.hash.slice(1).toUpperCase());
+        if (link instanceof HTMLAnchorElement && link.closest("article")) location.replace(link.href);
+    }
+    window.addEventListener("hashchange", followLegacyLink);
+    followLegacyLink();
 
-        --pf-outline-focus: transparent;
+    const input = document.querySelector<HTMLInputElement>("#track-filter")!;
+    const detail = document.getElementById("release-detail");
+    const results = document.getElementById("release-list")!;
+    const empty = document.querySelector<HTMLElement>('section [role="status"]')!;
 
-        --pf-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-        --pf-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-        --pf-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+    interface SearchResults {
+        totalFilters: { isrc: Record<string, number> };
+        results: { data(): Promise<{ meta: { isrc: string }; excerpt: string }> }[];
+    }
 
-        --pf-error-bg: #2a1a1a;
-        --pf-error-border: #5c2828;
-        --pf-error-text: #f87171;
-        --pf-error-text-secondary: #ef4444;
+    async function loadPagefind() {
+        const bundle = "/lyrics/search/pagefind.js";
+        const pagefind = await import(/* @vite-ignore */ bundle);
+        // Load the ISRC filter so totalFilters includes metadata-only matches.
+        await pagefind.filters();
+        return pagefind;
+    }
+
+    async function loadCatalog() {
+        if (!detail || results.childElementCount) return;
+        const response = await fetch("/lyrics/");
+        if (!response.ok) throw new Error(response.statusText);
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        const list = page.getElementById("release-list");
+        if (!list?.childElementCount) throw new Error("Missing release list");
+        // The current page already owns these fragment targets.
+        list.querySelectorAll("a[id]").forEach(link => link.removeAttribute("id"));
+        results.replaceChildren(...list.children);
+    }
+
+    const prepareSearch = () => Promise.all([loadPagefind(), loadCatalog()]);
+    let ready: ReturnType<typeof prepareSearch> | undefined;
+    function preload() {
+        if (!ready) {
+            ready = prepareSearch();
+            ready.catch(() => ready = undefined);
+        }
+        return ready;
+    }
+
+    function render(matches?: Map<string, string>) {
+        for (const release of results.querySelectorAll("article")) {
+            for (const track of release.querySelectorAll<HTMLAnchorElement>(".tracks a")) {
+                const excerpt = matches?.get(track.pathname.split("/").pop()!);
+                track.hidden = !!matches && excerpt === undefined;
+                const container = track.querySelector(".excerpt")!;
+                if (excerpt || container.hasChildNodes()) container.innerHTML = excerpt ?? "";
+            }
+            release.hidden = !release.querySelector(".tracks a:not([hidden])");
+        }
+        if (detail) detail.hidden = !!matches;
+        results.hidden = !!detail && !matches;
+        const message = matches && !matches.size ? "No tracks found." : "";
+        if (empty.textContent !== message) empty.textContent = message;
+        empty.hidden = !message;
+    }
+
+    async function filterTracks() {
+        const query = input.value.trim();
+        if (!query) return render();
+
+        try {
+            const [pagefind] = await preload();
+            if (query !== input.value.trim()) return;
+            // Bare UPCs would make "5" match nearly every album.
+            const term = query.replace(/^(?:upc\s*)?(\d{12,13})$/i, "upc$1")
+                .replace(/^(?:isrc\s*)?([a-z]{2}[a-z0-9]{3})-?(\d{2})-?(\d{5})$/i, "$1$2$3");
+            const search: SearchResults | null = await pagefind.debouncedSearch(term, { filters: { kind: "lyrics" } }, 150);
+            if (!search || query !== input.value.trim()) return;
+
+            // totalFilters includes metadata hits even though we only fetch lyric excerpts.
+            const matches = new Map<string, string>();
+            for (const [isrc, count] of Object.entries(search.totalFilters.isrc ?? {})) {
+                if (count) matches.set(isrc, "");
+            }
+            const hits = await Promise.all(search.results.slice(0, 20).map(r => r.data()));
+            for (const { meta, excerpt } of hits) {
+                matches.set(meta.isrc, excerpt);
+            }
+            if (query === input.value.trim()) render(matches);
+        } catch {
+            if (query !== input.value.trim()) return;
+            render();
+            empty.hidden = false;
+            empty.textContent = "Could not search. Try again.";
+        }
+    }
+
+    input.addEventListener("focus", preload);
+    input.addEventListener("input", filterTracks);
+    window.addEventListener("pageshow", () => {
+        if (input.value) filterTracks();
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "/" && event.target !== input && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault();
+            input.focus();
+        }
+    });
+</script>
+<style>
+    label {
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        width: 20rem;
+        max-width: 100%;
+        flex: none;
+        font: 1rem/1.35 var(--sans-serif);
+        padding: 10px 12px;
+        border: 1px solid #666;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        gap: 9px;
+    }
+    label:focus-within {
+        border-color: var(--accent);
+    }
+    input {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        color: white;
+        font: inherit;
+        padding: 0;
+        border: none;
+        outline: none;
+    }
+    input::placeholder {
+        color: var(--muted);
+    }
+    kbd {
+        font-size: 12px;
+        padding: 1px 5px;
+        border: 1px solid #666;
+        border-radius: 4px;
+    }
+    @media (max-width: 630px) {
+        label { width: 100%; }
+        kbd { display: none; }
     }
 </style>
